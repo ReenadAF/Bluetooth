@@ -1,0 +1,76 @@
+"""
+File: real_ble_scanner.py
+Bluetooth Low Energy (BLE) Scanner - Real Data
+Platform : Windows 10 / 11
+Language : Python
+Output   : Terminal
+"""
+
+import asyncio
+from bleak import BleakScanner
+from datetime import datetime
+
+SCAN_DURATION = 6  # seconds
+devices_found = {}
+
+
+def detection_callback(device, advertisement_data):
+    devices_found[device.address] = {
+        "name": device.name or "Unknown",
+        "address": device.address,
+        "rssi": advertisement_data.rssi,
+        "uuids": advertisement_data.service_uuids
+    }
+
+
+async def bluetooth_scan():
+    print("=" * 70)
+    print("🔵 Bluetooth Low Energy Scanner (Real Data)")
+    print(f"📅 Scan Time     : {datetime.now()}")
+    print(f"⏱️  Scan Duration : {SCAN_DURATION} seconds")
+    print("=" * 70)
+    print("Scanning nearby Bluetooth devices...\n")
+
+    scanner = BleakScanner(detection_callback)
+
+    await scanner.start()
+    await asyncio.sleep(SCAN_DURATION)
+    await scanner.stop()
+
+    if not devices_found:
+        print("❌ No Bluetooth devices found.")
+        return
+
+    # ترتيب حسب RSSI
+    sorted_devices = sorted(
+        devices_found.values(),
+        key=lambda d: d["rssi"] if d["rssi"] is not None else -999,
+        reverse=True
+    )
+
+    print(f"✅ Total Devices Found: {len(sorted_devices)}\n")
+
+    for idx, dev in enumerate(sorted_devices, start=1):
+        print(f"Device #{idx}")
+        print(f"  Name        : {dev['name']}")
+        print(f"  MAC Address : {dev['address']}")
+        print(f"  RSSI        : {dev['rssi']} dBm")
+
+        if dev["uuids"]:
+            print("  Services    :")
+            for uuid in dev["uuids"]:
+                print(f"                - {uuid}")
+        else:
+            print("  Services    : Not advertised")
+
+        print("-" * 70)
+
+    print("✔ Scan completed successfully.")
+
+
+def main():
+    asyncio.run(bluetooth_scan())
+
+
+if __name__ == "__main__":
+    main()
